@@ -1,3 +1,27 @@
+output "vpc_id" {
+  value = aws_vpc.monitoring_vpc.id
+}
+
+output "internet_gateway_id" {
+  value = aws_internet_gateway.monitoring_vpc_gateway.id
+}
+
+output "public_subnet_id" {
+  value = aws_subnet.monitoring_public_subnet.id
+}
+
+output "private_subnet_id" {
+  value = aws_subnet.monitoring_private_subnet.id
+}
+
+output "public_route_table_id" {
+  value = aws_route_table.vpc_public_route_table.id
+}
+
+output "private_route_table_id" {
+  value = aws_route_table.vpc_private_route_table.id
+}
+
 output "monitoring_ami_id" {
   value = data.aws_ami.monitoring_server_ami.id
 }
