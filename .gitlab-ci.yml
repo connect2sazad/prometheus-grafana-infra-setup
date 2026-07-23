@@ -62,7 +62,7 @@ tf_plan:
   script:
     - terraform -chdir=$TF_ROOT init
     - terraform -chdir=$TF_ROOT plan -out=tfplan
-  aritfacts:
+  artifacts:
     paths:
       - terraform/tfplan
     expire_in: 1 hour
