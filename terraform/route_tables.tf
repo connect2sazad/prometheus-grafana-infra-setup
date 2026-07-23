@@ -15,10 +15,6 @@ resource "aws_route_table" "vpc_public_route_table" {
 resource "aws_route_table" "vpc_private_route_table" {
   vpc_id = aws_vpc.monitoring_vpc.id
 
-  route {
-    cidr_block = var.private_route_table_cidr_block
-  }
-
   tags = {
     Name = var.private_route_table_name
   }
