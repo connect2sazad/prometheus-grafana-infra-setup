@@ -15,6 +15,7 @@ resource "aws_instance" "monitoring_server" {
     Role        = var.monitoring_server_role
     Environment = var.monitoring_server_env
     ServerType  = var.monitoring_server_type
+    Monitoring  = var.monitoring_enabled
   }
 
 }

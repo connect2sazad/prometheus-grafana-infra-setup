@@ -29,3 +29,4 @@ ingress_ports = {
   grafana    = 3000
 }
 allowed_ssh_cidr_block_sg = "49.37.116.246/32" # change this to do SSH to prometheus+grafana monitoring server
+monitoring_enabled        = "enabled"

@@ -6,10 +6,7 @@ regions:
 
 filters:
   instance-state-name: running
-  tag:Role: monitoring
-  tag:Environment: production
-  tag:ManagedBy: terraform
-  tag:ServerType: Monitoring_Server
+  tag:Monitoring: enabled
 
 hostnames:
   - ip-address
@@ -24,4 +21,4 @@ keyed_groups:
   - key: ec2_tags:Environment
     prefix: environment
   - key: ec2_tags:ServerType
-    prefix: servertype
+    prefix: server_type

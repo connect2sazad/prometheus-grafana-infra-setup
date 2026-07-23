@@ -106,3 +106,7 @@ variable "ingress_ports" {
 variable "allowed_ssh_cidr_block_sg" {
   type = string
 }
+
+variable "monitoring_enabled" {
+  type = string
+}
