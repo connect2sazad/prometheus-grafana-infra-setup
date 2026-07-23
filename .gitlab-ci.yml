@@ -101,8 +101,8 @@ test_inventory:
     - export ANSIBLE_CONFIG="$CI_PROJECT_DIR/ansible/ansible.cfg"
   script:
     - aws sts get-caller-identity
-    - ansible-inventory -i "$CI_PROJECT_DIR/inventory/aws_ec2.yml" --graph
-    - ansible-inventory -i "$CI_PROJECT_DIR/inventory/aws_ec2.yml" --list
+    - ansible-inventory -i "$CI_PROJECT_DIR/ansible/inventory/aws_ec2.yml" --graph
+    - ansible-inventory -i "$CI_PROJECT_DIR/ansible/inventory/aws_ec2.yml" --list
 
 tf_destroy:
   stage: tf_destroy
