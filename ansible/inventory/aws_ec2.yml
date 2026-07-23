@@ -1,0 +1,27 @@
+---
+plugin: amazon.aws.aws_ec2
+
+regions:
+  - ap-south-2
+
+filters:
+  instance-state-name: running
+  tag:Role: monitoring
+  tag:Environment: production
+  tag:ManagedBy: terraform
+  tag:ServerType: Monitoring_Server
+
+hostnames:
+  - ip-address
+
+compose:
+  ansible_host: public_ip_address
+  ansible_user: "'ubuntu'"
+
+keyed_groups:
+  - key: ec2_tags:Role
+    prefix: role
+  - key: ec2_tags:Environment
+    prefix: environment
+  - key: ec2_tags:ServerType
+    prefix: servertype

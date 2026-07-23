@@ -11,16 +11,20 @@ variable "key_name" {
   type = string
 }
 
+variable "ami_image_owners" {
+  type = list(string)
+}
+
 variable "ami_image_name" {
-  type = string
+  type = list(string)
 }
 
 variable "root_device_type" {
-  type = string
+  type = list(string)
 }
 
 variable "virtualization_type" {
-  type = string
+  type = list(string)
 }
 
 variable "instance_type" {
