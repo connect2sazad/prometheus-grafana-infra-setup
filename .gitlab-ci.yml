@@ -91,6 +91,7 @@ test_inventory:
   stage: test_inventory
   image: python:3.12-slim
   before_script:
+    - apt-get update
     - apt-get install -y openssh-client git
     - pip install --no-cache-dir ansible boto3 botocore
     - ansible-galaxy collection install amazon.aws
