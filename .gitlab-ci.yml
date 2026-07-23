@@ -1,0 +1,88 @@
+stages:
+  - secret-detection
+
+  # Terraform stages
+  - tf_init
+  - tf_fmt
+  - tf_validate
+  - tf_plan
+  - tf_apply
+
+  # Destroy everything
+  - tf_destroy
+
+
+# declare variables
+variables:
+  SECRET_DETECTION_ENABLED: 'true'
+  TF_ROOT: terraform
+  ANSIBLE_ROOT: ansible
+
+
+# detect if any secret is passed
+secret_detection:
+  stage: secret-detection
+
+# include secret key detection template porovided by gitlab
+include:
+  - template: Security/Secret-Detection.gitlab-ci.yml
+
+# do not run pipeline unless the code is pushed to "master" branch
+workflow:
+ rules:
+  - if: '$CI_COMMIT_BRANCH == "master"'
+  - when: never
+
+# use cache so that terraform does not need to run init multiple times in a single pipeline run
+cache:
+  key: $CI_COMMIT_REF_SLUG
+  paths:
+    - terraform/.terraform/
+    - terraform/.terraform.lock.hcl
+
+tf_init:
+  stage: tf_init
+  script:
+    - terraform -chdir=$TF_ROOT init
+
+tf_fmt:
+  stage: tf_fmt
+  script:
+    - terraform -chdir=$TF_ROOT init
+    - terraform -chdir=$TF_ROOT fmt -check -recursive
+
+tf_validate:
+  stage: tf_validate
+  script:
+    - terraform -chdir=$TF_ROOT init
+    - terraform -chdir=$TF_ROOT validate
+
+tf_plan:
+  stage: tf_plan
+  script:
+    - terraform -chdir=$TF_ROOT init
+    - terraform -chdir=$TF_ROOT plan -out=tfplan
+  aritfacts:
+    paths:
+      - terraform/tfplan
+    expire_in: 1 hour
+
+tf_apply:
+  stage: tf_apply
+  # rules:
+  #   - when: manual
+  allow_failure: false
+  dependencies:
+    - tf_plan
+  script:
+    - terraform -chdir=$TF_ROOT init
+    - terraform -chdir=$TF_ROOT apply --auto-approve tfplan
+
+tf_destroy:
+  stage: tf_destroy
+  rules:
+    - when: manual
+  allow_failure: true
+  script:
+    - terraform -chdir=$TF_ROOT init
+    - terraform -chdir=$TF_ROOT destroy --auto-approve
