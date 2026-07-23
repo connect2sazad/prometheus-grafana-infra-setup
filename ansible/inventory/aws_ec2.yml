@@ -7,6 +7,7 @@ regions:
 filters:
   instance-state-name: running
   tag:Monitoring: enabled
+  tag:Environment: production
 
 hostnames:
   - ip-address
@@ -14,11 +15,17 @@ hostnames:
 compose:
   ansible_host: public_ip_address
   ansible_user: "'ubuntu'"
+  private_ip: private_ip_address
+  instance_name: ec2_tags.Name
+  server_role: ec2_tags.Role
 
 keyed_groups:
   - key: ec2_tags:Role
     prefix: role
+    separator: "_"
   - key: ec2_tags:Environment
     prefix: environment
+    separator: "_"
   - key: ec2_tags:ServerType
     prefix: server_type
+    separator: "_"
