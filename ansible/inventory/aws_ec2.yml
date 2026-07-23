@@ -20,12 +20,12 @@ compose:
   server_role: ec2_tags.Role
 
 keyed_groups:
-  - key: ec2_tags:Role
+  - key: ec2_tags.Role
     prefix: role
     separator: "_"
-  - key: ec2_tags:Environment
+  - key: ec2_tags.Environment
     prefix: environment
     separator: "_"
-  - key: ec2_tags:ServerType
+  - key: ec2_tags.ServerType
     prefix: server_type
     separator: "_"
