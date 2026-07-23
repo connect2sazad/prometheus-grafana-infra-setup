@@ -1,7 +1,7 @@
 resource "aws_instance" "monitoring_server" {
   ami           = data.aws_ami.monitoring_server_ami.id
   instance_type = var.instance_type
-  key_name      = var.key_name
+  key_name      = aws_key_pair.name.key_name
 
   tags = {
     Name        = var.monitoring_server_name
