@@ -127,11 +127,11 @@ test_ansible_connection:
     - chmod 700 ~/.ssh
 
     # Load monitoring server private key from GitLab CI variable
-    - echo "$SSH_PRIVATE_KEY_MONITORINGSERVER" | tr -d '\r' > ~/.ssh/monitoring_key
+    - cp "$SSH_PRIVATE_KEY_MONITORINGSERVER" ~/.ssh/monitoring_key
     - chmod 600 ~/.ssh/monitoring_key
 
     # Load web servers private key from GitLab CI variable
-    - echo "$SSH_PRIVATE_KEY_WEBSERVERS" | tr -d '\r' > ~/.ssh/web_key
+    - cp "$SSH_PRIVATE_KEY_WEBSERVERS" ~/.ssh/web_key
     - chmod 600 ~/.ssh/web_key
 
     # Prevent host key prompts
