@@ -15,6 +15,7 @@ stages:
 
   # Ansible
   - test_inventory
+  - test_ansible_connection
 
   # Destroy everything
   - tf_destroy
@@ -103,6 +104,60 @@ test_inventory:
     - aws sts get-caller-identity
     - ansible-inventory -i "$CI_PROJECT_DIR/ansible/inventory/aws_ec2.yml" --graph
     - ansible-inventory -i "$CI_PROJECT_DIR/ansible/inventory/aws_ec2.yml" --list
+
+test_ansible_connection:
+  stage: test_ansible_connection
+  image: python:3.12-slim
+
+  needs:
+    - job: test_inventory
+      artifacts: false
+
+  before_script:
+    - apt-get update
+    - apt-get install -y --no-install-recommends awscli openssh-client git
+    - pip install --no-cache-dir ansible boto3 botocore
+    - ansible-galaxy collection install -r ansible/requirements.yml
+
+    # load ansible configuration file
+    - export ANSIBLE_CONFIG="$CI_PROJECT_DIR/ansible/ansible.cfg"
+
+    # Create SSH directory
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+
+    # Load monitoring server private key from GitLab CI variable
+    - echo "$SSH_PRIVATE_KEY_MONITORINGSERVER" | tr -d '\r' > ~/.ssh/monitoring_key
+    - chmod 600 ~/.ssh/monitoring_key
+
+    # Load web servers private key from GitLab CI variable
+    - echo "$SSH_PRIVATE_KEY_WEBSERVERS" | tr -d '\r' > ~/.ssh/web_key
+    - chmod 600 ~/.ssh/web_key
+
+    # Prevent host key prompts
+    - |
+      cat > ~/.ssh/config <<EOF
+      Host *
+          StrictHostKeyChecking no
+          UserKnownHostsFile /dev/null
+      EOF
+    - chmod 600 ~/.ssh/config
+
+  script:
+    - aws sts get-caller-identity
+
+    - cd "$CI_PROJECT_DIR/ansible"
+
+    - echo "==============================="
+    - echo "Pinging Monitoring Server"
+    - echo "==============================="
+    - ansible role_monitoring -m ping
+
+    - echo ""
+    - echo "==============================="
+    - echo "Pinging Web Servers"
+    - echo "==============================="
+    - ansible role_web -m ping
 
 tf_destroy:
   stage: tf_destroy
