@@ -28,5 +28,5 @@ ingress_ports = {
   prometheus = 9090
   grafana    = 3000
 }
-allowed_ssh_cidr_block_sg = "49.37.116.246/32" # change this to do SSH to prometheus+grafana monitoring server
+allowed_ssh_cidr_block_sg = "0.0.0.0/0" # change this in case of real production
 monitoring_enabled        = "enabled"

@@ -1,0 +1,11 @@
+---
+- name: Configure Servers
+  hosts:
+    - role_monitoring
+    - role_web
+  become: true
+  gather_facts: true
+
+  roles:
+    - role: common
+    - role: docker
