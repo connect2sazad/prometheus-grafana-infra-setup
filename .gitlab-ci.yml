@@ -18,6 +18,7 @@ stages:
   - test_ansible_connection
 
   # Destroy everything
+  - tf_auto_destroy
   - tf_destroy
 
 
@@ -148,11 +149,6 @@ test_ansible_connection:
 
     - cd "$CI_PROJECT_DIR/ansible"
 
-    - echo "==============================="
-    - echo "Pinging Monitoring Server"
-    - echo "==============================="
-    - ansible role_monitoring -m ping
-
     - echo ""
     - echo "==============================="
     - echo "Pinging Web Servers"
@@ -166,4 +162,38 @@ tf_destroy:
   allow_failure: true
   script:
     - terraform -chdir=$TF_ROOT init
-    - terraform -chdir=$TF_ROOT destroy --auto-approve
+    - |
+      STATE_RESOURCES="$(terraform -chdir=$TF_ROOT state list)"
+    
+      if [ -n "$STATE_RESOURCES" ]; then
+        echo "Terraform-managed resources found:"
+        echo "$STATE_RESOURCES"
+        echo "Starting manual destruction..."
+        terraform -chdir=$TF_ROOT destroy --auto-approve
+      else
+        echo "Infrastructure has already been destroyed."
+        echo "Nothing to destroy."
+      fi
+
+# if a job fails, start auto destroy
+# first check if there are any resources created by terraform
+tf_auto_destroy:
+  stage: tf_auto_destroy
+  rules:
+    - when: on_failure
+  allow_failure: false
+  script:
+    - echo "Job failed! Checking Terraform state before automatic destruction."
+    - terraform -chdir=$TF_ROOT init
+    - |
+      STATE_RESOURCES="$(terraform -chdir=$TF_ROOT state list)"
+      
+      if [ -n "$STATE_RESOURCES" ]; then
+        echo "Terraform-managed resources found:"
+        echo "$STATE_RESOURCES"
+        echo "Starting automatic destruction..."
+        terraform -chdir=$TF_ROOT destroy --auto-approve
+      else
+        echo "No Terraform-managed resources found."
+        echo "Skipping automatic destruction."
+      fi
