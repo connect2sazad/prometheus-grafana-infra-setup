@@ -6,6 +6,6 @@
   gather_facts: true
 
   roles:
-    - node_exporter
-    - apache_exporter
+    - role: node_exporter
+    - role: apache_exporter
     # - cadvisor

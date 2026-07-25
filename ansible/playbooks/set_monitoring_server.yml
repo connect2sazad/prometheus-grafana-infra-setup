@@ -1,0 +1,9 @@
+---
+- name: Set Monitoring Servers to Monitor Target Servers uing Prometheus
+  hosts: 
+    - role_web
+  become: true
+  gather_facts: true
+
+  roles:
+    - role: prometheus

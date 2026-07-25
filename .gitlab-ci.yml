@@ -24,6 +24,7 @@ stages:
   - test_ansible_connection
   - configure_servers
   - set_target_servers
+  - set_monitoring_server
 
   # Destroy everything
   - tf_auto_destroy
@@ -195,6 +196,16 @@ set_target_servers:
   script:
     - cd "$CI_PROJECT_DIR/ansible"
     - ansible-playbook playbooks/set_target_servers.yml
+
+set_monitoring_server:
+  stage: set_monitoring_server
+  extends: .ansible_setup
+  needs:
+    - job: set_target_servers
+      artifacts: false
+  script:
+    - cd "$CI_PROJECT_DIR/ansible"
+    - ansible-playbook playbooks/set_monitoring_server.yml
 
 tf_destroy:
   stage: tf_destroy
