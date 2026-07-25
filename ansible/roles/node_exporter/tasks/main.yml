@@ -1,0 +1,38 @@
+---
+- name: Configure Node Exporter Project Directory
+  ansible.builtin.file:
+    path: "{{ node_exporter_project_dir }}"
+    state: directory
+    owner: ubuntu
+    group: ubuntu
+    mode: "0755"
+
+- name: Generate Node Exporter Docker Compose file
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ node_exporter_project_dir }}/docker-compose.yml"
+    owner: ubuntu
+    group: ubuntu
+    mode: "0644"
+  
+- name: Start Node Exporter Container
+  community.docker.docker_compose_v2:
+    project_src: "{{ node_exporter_project_dir }}"
+    state: present
+    pull: always
+
+- name: Waiting for Node Exporter
+  ansible.builtin.wait_for:
+    host: 127.0.0.1
+    port: "{{ node_exporter_port }}"
+    timeout: 30
+
+- name: Verify Node Exporter metrics endpoint
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ node_exporter_port }}/metrics"
+    status_code: 200
+  register: node_exporter_check
+
+- name: Display Node Exporter status
+  ansible.builtin.debug:
+    msg: "Node Exporter is available with HTTP status {{ node_exporter_check.status }}"

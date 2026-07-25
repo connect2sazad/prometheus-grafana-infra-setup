@@ -1,0 +1,10 @@
+---
+- name: Set Target Servers to Monitor
+  hosts: 
+    - role_web
+  become: true
+  gather_facts: true
+
+  roles:
+    - node_exporter
+    # - cadvisor

@@ -1,0 +1,14 @@
+services:
+  node-exporter:
+    image: "{{ node_exporter_image }}"
+    container_name: "{{ node_exporter_container_name }}"
+    restart: unless-stopped
+
+    command:
+      - "--path.rootfs=/host"
+
+    ports:
+      - "{{ node_exporter_port }}:9100"
+    
+    volumes:
+      - "/:/host:ro,rslave"

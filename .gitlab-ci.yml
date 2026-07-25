@@ -23,6 +23,7 @@ stages:
   - test_inventory
   - test_ansible_connection
   - configure_servers
+  - set_target_servers
 
   # Destroy everything
   - tf_auto_destroy
@@ -184,6 +185,16 @@ configure_servers:
     - aws sts get-caller-identity
     - cd "$CI_PROJECT_DIR/ansible"
     - ansible-playbook playbooks/configure_servers.yml
+
+set_target_servers:
+  stage: set_target_servers
+  extends: .ansible_setup
+  needs:
+    - job: configure_servers
+      artifacts: false
+  script:
+    - cd "$CI_PROJECT_DIR/ansible"
+    - ansible-playbook playbooks/set_target_servers.yml
 
 tf_destroy:
   stage: tf_destroy
