@@ -8,7 +8,7 @@ groups:
           severity: critical
         annotations:
           summary: "Monitoring target is down"
-          description: "{{ '{{' }} $labels.job {{ '}}' }} target {{ '{{' }} $labels.instance {{ '}}' }} has been unreachable for more than 2 minutes."
+          description: "{% raw %}Target {{ $labels.instance }} for job {{ $labels.job }} has been unreachable for more than 2 minutes.{% endraw %}"
 
       - alert: NodeExporterDown
         expr: up{job="node_exporter"} == 0
@@ -17,7 +17,7 @@ groups:
           severity: critical
         annotations:
           summary: "Node Exporter is down"
-          description: "Node Exporter on {{ '{{' }} $labels.instance {{ '}}' }} is unreachable."
+          description: "{% raw %}Node Exporter on {{ $labels.instance }} is unreachable.{% endraw %}"
 
       - alert: ApacheExporterDown
         expr: up{job="apache_exporter"} == 0
@@ -26,7 +26,7 @@ groups:
           severity: critical
         annotations:
           summary: "Apache Exporter is down"
-          description: "Apache Exporter on {{ '{{' }} $labels.instance {{ '}}' }} is unreachable."
+          description: "{% raw %}Apache Exporter on {{ $labels.instance }} is unreachable.{% endraw %}"
 
       - alert: ApacheServiceDown
         expr: apache_up == 0
@@ -35,7 +35,7 @@ groups:
           severity: critical
         annotations:
           summary: "Apache service is down"
-          description: "Apache on {{ '{{' }} $labels.instance {{ '}}' }} is not responding."
+          description: "{% raw %}Apache on {{ $labels.instance }} is not responding.{% endraw %}"
 
   - name: system-resource-alerts
     rules:
@@ -51,7 +51,7 @@ groups:
           severity: warning
         annotations:
           summary: "High CPU usage"
-          description: "CPU usage on {{ '{{' }} $labels.instance {{ '}}' }} is above 80% for 5 minutes."
+          description: "{% raw %}CPU usage on {{ $labels.instance }} is above 80% for 5 minutes.{% endraw %}"
 
       - alert: HighMemoryUsage
         expr: |
@@ -68,7 +68,7 @@ groups:
           severity: warning
         annotations:
           summary: "High memory usage"
-          description: "Memory usage on {{ '{{' }} $labels.instance {{ '}}' }} is above 85%."
+          description: "{% raw %}Memory usage on {{ $labels.instance }} is above 85% for 5 minutes.{% endraw %}"
 
       - alert: LowDiskSpace
         expr: |
@@ -88,7 +88,7 @@ groups:
           severity: warning
         annotations:
           summary: "Low disk space"
-          description: "Filesystem {{ '{{' }} $labels.mountpoint {{ '}}' }} on {{ '{{' }} $labels.instance {{ '}}' }} has less than 15% free space."
+          description: "{% raw %}Filesystem {{ $labels.mountpoint }} on {{ $labels.instance }} has less than 15% free space.{% endraw %}"
 
       - alert: HighSystemLoad
         expr: |
@@ -102,4 +102,4 @@ groups:
           severity: warning
         annotations:
           summary: "High system load"
-          description: "15-minute load average on {{ '{{' }} $labels.instance {{ '}}' }} is high relative to CPU count."
+          description: "{% raw %}The 15-minute load average on {{ $labels.instance }} is high relative to its CPU count.{% endraw %}"
