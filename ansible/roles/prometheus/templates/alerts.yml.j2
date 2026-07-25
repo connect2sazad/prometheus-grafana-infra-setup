@@ -1,13 +1,105 @@
 groups:
-  - name: monitoring-test-alerts
+  - name: availability-alerts
     rules:
-      - alert: PrometheusTestAlert
-        expr: vector(1)
-        for: 30s
+      - alert: TargetDown
+        expr: up == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Monitoring target is down"
+          description: "{{ '{{' }} $labels.job {{ '}}' }} target {{ '{{' }} $labels.instance {{ '}}' }} has been unreachable for more than 2 minutes."
 
+      - alert: NodeExporterDown
+        expr: up{job="node_exporter"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Node Exporter is down"
+          description: "Node Exporter on {{ '{{' }} $labels.instance {{ '}}' }} is unreachable."
+
+      - alert: ApacheExporterDown
+        expr: up{job="apache_exporter"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Apache Exporter is down"
+          description: "Apache Exporter on {{ '{{' }} $labels.instance {{ '}}' }} is unreachable."
+
+      - alert: ApacheServiceDown
+        expr: apache_up == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Apache service is down"
+          description: "Apache on {{ '{{' }} $labels.instance {{ '}}' }} is not responding."
+
+  - name: system-resource-alerts
+    rules:
+      - alert: HighCPUUsage
+        expr: |
+          100 - (
+            avg by(instance) (
+              rate(node_cpu_seconds_total{mode="idle"}[5m])
+            ) * 100
+          ) > 80
+        for: 5m
         labels:
           severity: warning
-
         annotations:
-          summary: "Prometheus test alert"
-          description: "This alert verifies Prometheus and Alertmanager integration."
+          summary: "High CPU usage"
+          description: "CPU usage on {{ '{{' }} $labels.instance {{ '}}' }} is above 80% for 5 minutes."
+
+      - alert: HighMemoryUsage
+        expr: |
+          (
+            1 -
+            (
+              node_memory_MemAvailable_bytes
+              /
+              node_memory_MemTotal_bytes
+            )
+          ) * 100 > 85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High memory usage"
+          description: "Memory usage on {{ '{{' }} $labels.instance {{ '}}' }} is above 85%."
+
+      - alert: LowDiskSpace
+        expr: |
+          (
+            node_filesystem_avail_bytes{
+              fstype!~"tmpfs|overlay|squashfs",
+              mountpoint!~"/run.*"
+            }
+            /
+            node_filesystem_size_bytes{
+              fstype!~"tmpfs|overlay|squashfs",
+              mountpoint!~"/run.*"
+            }
+          ) * 100 < 15
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Low disk space"
+          description: "Filesystem {{ '{{' }} $labels.mountpoint {{ '}}' }} on {{ '{{' }} $labels.instance {{ '}}' }} has less than 15% free space."
+
+      - alert: HighSystemLoad
+        expr: |
+          node_load15
+          /
+          count without(cpu, mode) (
+            node_cpu_seconds_total{mode="idle"}
+          ) > 1.5
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High system load"
+          description: "15-minute load average on {{ '{{' }} $labels.instance {{ '}}' }} is high relative to CPU count."
