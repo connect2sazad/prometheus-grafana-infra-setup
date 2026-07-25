@@ -16,6 +16,8 @@
     - "{{ grafana_config_dir }}"
     - "{{ grafana_provisioning_dir }}"
     - "{{ grafana_datasources_dir }}"
+    - "{{ grafana_dashboards_provisioning_dir }}"
+    - "{{ grafana_dashboards_dir }}"
     - "{{ grafana_data_dir }}"
 
 - name: Generate Grafana configuration
@@ -36,6 +38,24 @@
     mode: "0644"
   register: grafana_datasource
 
+- name: Provision Grafana dashboards
+  ansible.builtin.template:
+    src: dashboards.yml.j2
+    dest: "{{ grafana_dashboards_provisioning_dir }}/dashboards.yml"
+    owner: "472"
+    group: "472"
+    mode: "0644"
+  register: grafana_dashboard_provider
+
+- name: Copy Grafana dashboards
+  ansible.builtin.copy:
+    src: dashboards/
+    dest: "{{ grafana_dashboards_dir }}/"
+    owner: "472"
+    group: "472"
+    mode: "0644"
+  register: grafana_dashboards
+
 - name: Generate Grafana Docker Compose file
   ansible.builtin.template:
     src: docker-compose.yml.j2
@@ -55,6 +75,8 @@
         (
           grafana_config.changed
           or grafana_datasource.changed
+          or grafana_dashboard_provider.changed
+          or grafana_dashboards.changed
           or grafana_compose.changed
         )
         | ternary('always', 'auto')

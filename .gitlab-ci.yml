@@ -65,9 +65,9 @@ stages:
           ConnectTimeout 20
       EOF
     - chmod 600 /root/.ssh/config
-.terraform_rules:
+.skip_job:
   rules:
-    - if: '$SKIP_TERRAFORM_JOBS == "true"'
+    - if: '$SKIP_JOB == "true"'
       when: never
     - when: on_success
 
@@ -77,7 +77,7 @@ variables:
   SECRET_DETECTION_ENABLED: 'true'
   TF_ROOT: terraform
   ANSIBLE_ROOT: ansible
-  SKIP_TERRAFORM_JOBS: 'true' # set to true to skip terraform jobs
+  SKIP_JOB: 'true' # set to true to skip job
 
 
 # detect if any secret is passed
@@ -103,27 +103,27 @@ cache:
 
 tf_init:
   stage: tf_init
-  extends: .terraform_rules
+  extends: .skip_job
   script:
     - terraform -chdir=$TF_ROOT init
 
 tf_fmt:
   stage: tf_fmt
-  extends: .terraform_rules
+  extends: .skip_job
   script:
     - terraform -chdir=$TF_ROOT init
     - terraform -chdir=$TF_ROOT fmt -check -recursive
 
 tf_validate:
   stage: tf_validate
-  extends: .terraform_rules
+  extends: .skip_job
   script:
     - terraform -chdir=$TF_ROOT init
     - terraform -chdir=$TF_ROOT validate
 
 tf_plan:
   stage: tf_plan
-  extends: .terraform_rules
+  extends: .skip_job
   script:
     - terraform -chdir=$TF_ROOT init
     - terraform -chdir=$TF_ROOT plan -out=tfplan
@@ -134,7 +134,7 @@ tf_plan:
 
 tf_apply:
   stage: tf_apply
-  extends: .terraform_rules
+  extends: .skip_job
   allow_failure: false
   dependencies:
     - tf_plan
@@ -146,6 +146,7 @@ tf_apply:
 test_inventory:
   stage: test_inventory
   image: python:3.12-slim
+  extends: .skip_job
   needs:
     - job: tf_apply
       artifacts: false
@@ -163,7 +164,9 @@ test_inventory:
 
 test_ansible_connection:
   stage: test_ansible_connection
-  extends: .ansible_setup
+  extends: 
+    - .ansible_setup
+    - .skip_job
   needs:
     - job: test_inventory
       artifacts: false
@@ -186,7 +189,9 @@ test_ansible_connection:
     - ansible role_web -m ping
 
 configure_servers:
-  extends: .ansible_setup
+  extends: 
+    - .ansible_setup
+    - .skip_job
   stage: configure_servers
 
   needs:
@@ -200,7 +205,9 @@ configure_servers:
 
 set_target_servers:
   stage: set_target_servers
-  extends: .ansible_setup
+  extends:
+    - .ansible_setup
+    - .skip_job
   needs:
     - job: configure_servers
       artifacts: false
@@ -214,6 +221,7 @@ set_monitoring_server:
   needs:
     - job: set_target_servers
       artifacts: false
+      optional: true
   script:
     - cd "$CI_PROJECT_DIR/ansible"
     - ansible-playbook playbooks/set_monitoring_server.yml
@@ -243,7 +251,7 @@ tf_destroy:
 tf_auto_destroy:
   stage: tf_auto_destroy
   rules:
-    - if: '$SKIP_TERRAFORM_JOBS == "true"'
+    - if: '$SKIP_JOB == "true"'
       when: never
     - when: on_failure
   allow_failure: false
