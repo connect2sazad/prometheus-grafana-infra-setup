@@ -43,9 +43,9 @@
   ansible.builtin.command:
     cmd: >
       docker run --rm
-      -v {{ prometheus_config_dir }}:/etc/prometheus:ro
-      -v {{ prometheus_rules_dir }}:/etc/prometheus/rules:ro
       --entrypoint promtool
+      -v {{ prometheus_config_dir }}/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      -v {{ prometheus_rules_dir }}:/etc/prometheus/rules:ro
       {{ prometheus_image }}
       check config /etc/prometheus/prometheus.yml
   changed_when: false
