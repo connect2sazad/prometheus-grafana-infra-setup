@@ -1,0 +1,24 @@
+services:
+  grafana:
+    image: "{{ grafana_image }}"
+    container_name: "{{ grafana_container_name }}"
+    restart: unless-stopped
+
+    ports:
+      - "{{ grafana_port }}:3000"
+
+    environment:
+      GF_SECURITY_ADMIN_USER: "{{ grafana_admin_user }}"
+      GF_SECURITY_ADMIN_PASSWORD: "{{ grafana_admin_password }}"
+
+    volumes:
+      - "{{ grafana_config_dir }}/grafana.ini:/etc/grafana/grafana.ini:ro"
+      - "{{ grafana_provisioning_dir }}:/etc/grafana/provisioning:ro"
+      - "{{ grafana_data_dir }}:/var/lib/grafana"
+
+    networks:
+      - monitoring
+
+networks:
+  monitoring:
+    external: true

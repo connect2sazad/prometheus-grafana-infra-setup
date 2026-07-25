@@ -1,0 +1,107 @@
+---
+- name: Create shared monitoring Docker network
+  community.docker.docker_network:
+    name: monitoring
+    state: present
+
+- name: Create Grafana directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "472"
+    group: "472"
+    mode: "0755"
+  loop:
+    - "{{ grafana_project_dir }}"
+    - "{{ grafana_config_dir }}"
+    - "{{ grafana_provisioning_dir }}"
+    - "{{ grafana_datasources_dir }}"
+    - "{{ grafana_data_dir }}"
+
+- name: Generate Grafana configuration
+  ansible.builtin.template:
+    src: grafana.ini.j2
+    dest: "{{ grafana_config_dir }}/grafana.ini"
+    owner: "472"
+    group: "472"
+    mode: "0644"
+  register: grafana_config
+
+- name: Provision Prometheus data source
+  ansible.builtin.template:
+    src: prometheus-datasource.yml.j2
+    dest: "{{ grafana_datasources_dir }}/prometheus.yml"
+    owner: "472"
+    group: "472"
+    mode: "0644"
+  register: grafana_datasource
+
+- name: Generate Grafana Docker Compose file
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ grafana_project_dir }}/docker-compose.yml"
+    owner: root
+    group: root
+    mode: "0644"
+  register: grafana_compose
+
+- name: Start Grafana container
+  community.docker.docker_compose_v2:
+    project_src: "{{ grafana_project_dir }}"
+    state: present
+    pull: always
+    recreate: >-
+      {{
+        (
+          grafana_config.changed
+          or grafana_datasource.changed
+          or grafana_compose.changed
+        )
+        | ternary('always', 'auto')
+      }}
+
+- name: Wait for Grafana port
+  ansible.builtin.wait_for:
+    host: 127.0.0.1
+    port: "{{ grafana_port }}"
+    timeout: 90
+
+- name: Check Grafana health
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ grafana_port }}/api/health"
+    method: GET
+    status_code: 200
+    return_content: true
+  register: grafana_health
+  retries: 10
+  delay: 5
+  until:
+    - grafana_health.status == 200
+    - grafana_health.json.database == "ok"
+
+- name: Display Grafana health
+  ansible.builtin.debug:
+    msg: >-
+      Grafana is healthy.
+      Database status: {{ grafana_health.json.database | default('unknown') }}
+      Version: {{ grafana_health.json.version | default('unknown') }}
+
+- name: Verify Grafana can access Prometheus
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ grafana_port }}/api/datasources/uid/{{ grafana_prometheus_datasource_uid }}/health"
+    method: GET
+    user: "{{ grafana_admin_user }}"
+    password: "{{ grafana_admin_password }}"
+    force_basic_auth: true
+    status_code: 200
+    return_content: true
+  register: grafana_prometheus_health
+  retries: 5
+  delay: 5
+  until: grafana_prometheus_health.status == 200
+
+- name: Display Prometheus data source status
+  ansible.builtin.debug:
+    msg: >-
+      Grafana Prometheus data source response:
+      {{ grafana_prometheus_health.json.message | default(grafana_prometheus_health.content) }}

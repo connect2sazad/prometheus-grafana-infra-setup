@@ -8,3 +8,4 @@
   roles:
     - role: alertmanager
     - role: prometheus
+    - role: grafana
