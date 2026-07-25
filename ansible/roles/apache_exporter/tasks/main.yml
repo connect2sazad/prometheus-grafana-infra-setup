@@ -1,0 +1,85 @@
+---
+- name: Enable Apache status module
+  ansible.builtin.command:
+    cmd: a2enmod status
+  register: apache_status_module
+  changed_when: "'Enabling module status' in apache_status_module.stdout"
+  notify: Restart Apache
+
+- name: Configure Apache server-status endpoint
+  ansible.builtin.template:
+    src: apache-status.conf.j2
+    dest: "{{ apache_status_config_path }}"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart Apache
+
+- name: Enable Prometheus Apache status configuration
+  ansible.builtin.command:
+    cmd: a2enconf prometheus-status
+  register: apache_status_conf
+  changed_when: "'Enabling conf prometheus-status' in apache_status_conf.stdout"
+  notify: Restart Apache
+
+- name: Apply Apache configuration changes
+  ansible.builtin.meta: flush_handlers
+
+- name: Verify Apache server-status endpoint
+  ansible.builtin.uri:
+    url: "{{ apache_status_url }}"
+    status_code: 200
+    return_content: true
+  register: apache_status_response
+
+- name: Confirm machine-readable Apache status
+  ansible.builtin.assert:
+    that:
+      - "'ServerVersion:' in apache_status_response.content"
+      - "'BusyWorkers:' in apache_status_response.content"
+    fail_msg: "Apache server-status endpoint is not returning expected metrics"
+
+- name: Create Apache Exporter project directory
+  ansible.builtin.file:
+    path: "{{ apache_exporter_project_dir }}"
+    state: directory
+    owner: ubuntu
+    group: ubuntu
+    mode: "0755"
+
+- name: Generate Apache Exporter Docker Compose file
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ apache_exporter_project_dir }}/docker-compose.yml"
+    owner: ubuntu
+    group: ubuntu
+    mode: "0644"
+
+- name: Start Apache Exporter container
+  community.docker.docker_compose_v2:
+    project_src: "{{ apache_exporter_project_dir }}"
+    state: present
+    pull: always
+
+- name: Wait for Apache Exporter
+  ansible.builtin.wait_for:
+    host: 127.0.0.1
+    port: "{{ apache_exporter_port }}"
+    timeout: 30
+
+- name: Verify Apache Exporter metrics endpoint
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ apache_exporter_port }}/metrics"
+    status_code: 200
+    return_content: true
+  register: apache_exporter_metrics
+
+- name: Confirm Apache Exporter can reach Apache
+  ansible.builtin.assert:
+    that:
+      - "'apache_up 1' in apache_exporter_metrics.content"
+    fail_msg: "Apache Exporter is running but cannot read Apache server-status"
+
+- name: Display Apache Exporter status
+  ansible.builtin.debug:
+    msg: "Apache Exporter is available on port {{ apache_exporter_port }}"

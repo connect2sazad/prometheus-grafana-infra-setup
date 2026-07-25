@@ -1,0 +1,11 @@
+services:
+  apache-exporter:
+    image: "{{ apache_exporter_image }}"
+    container_name: "{{ apache_exporter_container_name }}"
+    restart: unless-stopped
+
+    network_mode: host
+
+    command:
+      - "--scrape_uri={{ apache_status_url }}"
+      - "--web.listen-address=:{{ apache_exporter_port }}"
