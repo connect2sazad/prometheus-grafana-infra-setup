@@ -1,0 +1,75 @@
+---
+- name: Create Alertmanager directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "65534"
+    group: "65534"
+    mode: "0755"
+  loop:
+    - "{{ alertmanager_project_dir }}"
+    - "{{ alertmanager_config_dir }}"
+    - "{{ alertmanager_data_dir }}"
+
+- name: Create shared monitoring Docker network
+  community.docker.docker_network:
+    name: monitoring
+    state: present
+
+- name: Generate Alertmanager configuration
+  ansible.builtin.template:
+    src: alertmanager.yml.j2
+    dest: "{{ alertmanager_config_dir }}/alertmanager.yml"
+    owner: root
+    group: root
+    mode: "0644"
+  register: alertmanager_config
+
+- name: Generate Alertmanager Docker Compose file
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ alertmanager_project_dir }}/docker-compose.yml"
+    owner: root
+    group: root
+    mode: "0644"
+  register: alertmanager_compose
+
+- name: Validate Alertmanager configuration
+  ansible.builtin.command:
+    cmd: >
+      docker run --rm
+      --entrypoint amtool
+      -v {{ alertmanager_config_dir }}/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      {{ alertmanager_image }}
+      check-config /etc/alertmanager/alertmanager.yml
+  changed_when: false
+
+- name: Start Alertmanager container
+  community.docker.docker_compose_v2:
+    project_src: "{{ alertmanager_project_dir }}"
+    state: present
+    pull: always
+    recreate: >-
+      {{
+        (
+          alertmanager_config.changed
+          or alertmanager_compose.changed
+        )
+        | ternary('always', 'auto')
+      }}
+
+- name: Wait for Alertmanager
+  ansible.builtin.wait_for:
+    host: 127.0.0.1
+    port: "{{ alertmanager_port }}"
+    timeout: 60
+
+- name: Check Alertmanager readiness
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ alertmanager_port }}/-/ready"
+    status_code: 200
+  register: alertmanager_ready
+
+- name: Display Alertmanager status
+  ansible.builtin.debug:
+    msg: "Alertmanager is ready with HTTP status {{ alertmanager_ready.status }}"

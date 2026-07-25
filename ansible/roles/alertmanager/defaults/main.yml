@@ -1,0 +1,8 @@
+---
+alertmanager_project_dir: /opt/alertmanager
+alertmanager_config_dir: /opt/alertmanager/config
+alertmanager_data_dir: /opt/alertmanager/data
+
+alertmanager_image: prom/alertmanager:latest
+alertmanager_container_name: alertmanager
+alertmanager_port: 9093

@@ -9,9 +9,18 @@ services:
 
     volumes:
       - "{{ prometheus_config_dir }}/prometheus.yml:/etc/prometheus/prometheus.yml:ro"
+      - "{{ prometheus_rules_dir }}:/etc/prometheus/rules:ro"
       - "{{ prometheus_data_dir }}:/prometheus"
 
     command:
       - "--config.file=/etc/prometheus/prometheus.yml"
       - "--storage.tsdb.path=/prometheus"
       - "--web.enable-lifecycle"
+
+    networks:
+      - monitoring
+    
+
+networks:
+  monitoring:
+    external: true

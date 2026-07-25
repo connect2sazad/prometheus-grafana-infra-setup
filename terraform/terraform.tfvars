@@ -23,10 +23,11 @@ monitoring_server_env          = "production"
 monitoring_server_type         = "Monitoring_Server"
 security_group_name            = "monitoring_server_sg"
 ingress_ports = {
-  http       = 80
-  https      = 443
-  prometheus = 9090
-  grafana    = 3000
+  http         = 80
+  https        = 443
+  prometheus   = 9090
+  alertmanager = 9093
+  grafana      = 3000
 }
 allowed_ssh_cidr_block_sg = "0.0.0.0/0" # change this in case of real production
 monitoring_enabled        = "enabled"

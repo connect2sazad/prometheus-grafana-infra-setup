@@ -9,6 +9,7 @@
   loop:
     - "{{ prometheus_project_dir }}"
     - "{{ prometheus_config_dir }}"
+    - "{{ prometheus_rules_dir }}"
     - "{{ prometheus_data_dir }}"
 
 - name: Generate Prometheus configuration
@@ -27,13 +28,42 @@
     owner: root
     group: root
     mode: "0644"
+  register: prometheus_compose
+
+- name: Generate Prometheus alert rules
+  ansible.builtin.template:
+    src: alerts.yml.j2
+    dest: "{{ prometheus_rules_dir }}/alerts.yml"
+    owner: root
+    group: root
+    mode: "0644"
+  register: prometheus_rules
+
+- name: Validate Prometheus configuration
+  ansible.builtin.command:
+    cmd: >
+      docker run --rm
+      -v {{ prometheus_config_dir }}:/etc/prometheus:ro
+      -v {{ prometheus_rules_dir }}:/etc/prometheus/rules:ro
+      --entrypoint promtool
+      {{ prometheus_image }}
+      check config /etc/prometheus/prometheus.yml
+  changed_when: false
 
 - name: Start Prometheus container
   community.docker.docker_compose_v2:
     project_src: "{{ prometheus_project_dir }}"
     state: present
     pull: always
-    recreate: "{{ prometheus_config.changed | ternary('always', 'auto') }}"
+    recreate: >-
+      {{
+       (
+         prometheus_config.changed
+         or prometheus_rules.changed
+         or prometheus_compose.changed
+        )
+      | ternary('always', 'auto')
+      }}
 
 - name: Wait for Prometheus
   ansible.builtin.wait_for:
