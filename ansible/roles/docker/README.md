@@ -1,44 +1,49 @@
-# Ansible Role: `docker`
+# Docker Role
 
-Installs and configures Docker Engine and Docker Compose on the Ubuntu host.
+Installs and validates Docker Engine and Docker Compose v2 from Ubuntu repositories.
 
-## Responsibilities
+## Applied to
 
-- Install `docker.io`.
-- Install the Docker Compose v2 plugin.
-- Start and enable the Docker service.
-- Add the deployment user to the `docker` group.
-- Verify and display Docker and Compose versions.
+- Monitoring server
+- Target web servers
 
-## Default Variables
+## Variables
 
 ```yaml
 docker_user: ubuntu
-
 docker_packages:
   - docker.io
   - docker-compose-v2
 ```
 
-## Usage
+## Tasks
 
-```yaml
-- name: Install Docker
-  hosts: role_wordpress
-  become: true
-
-  roles:
-    - role: docker
-```
-
-## Handler
-
-Package changes notify the `Restart Docker` handler.
-
-## Important Note
-
-Group membership changes apply to new login sessions. Ansible tasks in this project use privilege escalation, so deployment does not depend on the current SSH session reloading group membership.
+- Installs Docker packages
+- Enables and starts the Docker service
+- Adds the deployment user to the `docker` group
+- Verifies Docker and Docker Compose versions
+- Restarts Docker through a handler when package installation changes
 
 ## Dependencies
 
-The `common` role should normally run first so required base packages are available.
+- Ubuntu apt repositories
+- Privilege escalation
+
+## Usage
+
+```yaml
+roles:
+  - docker
+```
+
+## Verification
+
+```bash
+sudo systemctl status docker
+docker --version
+docker compose version
+```
+
+## Notes
+
+Group membership changes apply to new login sessions. Ansible tasks use privilege escalation, so deployment does not depend on an interactive re-login.

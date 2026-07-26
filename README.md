@@ -1,93 +1,161 @@
-# Prometheus+Grafana Infra Setup
+# AWS Prometheus, Alertmanager and Grafana Automation
 
+> **Viewing this project on GitHub?** The primary repository and live CI/CD pipeline are maintained on GitLab: **[Open the GitLab project](https://gitlab.com/connect2sazad/prometheus-grafana-infra-setup)**.
 
+A portfolio-grade monitoring platform built with **Terraform, Ansible, Docker, Prometheus, Alertmanager, Grafana, Node Exporter, Apache Exporter, cAdvisor, AWS, and GitLab CI/CD**.
 
-## Getting started
+The pipeline creates the monitoring-server infrastructure, discovers tagged EC2 instances dynamically, installs Docker, deploys exporters to target servers, deploys the monitoring stack, provisions Grafana data sources and dashboards, validates service health, and supports manual infrastructure destruction.
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+![Architecture overview](docs/images/architecture-overview.png)
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+## What this project deploys
 
-## Add your files
+### Monitoring server
 
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+- Prometheus on port `9090`
+- Alertmanager on port `9093`
+- Grafana on port `3000`
+- cAdvisor on port `8080`
 
+### Existing target web servers
+
+- Node Exporter on port `9100`
+- Apache Exporter on port `9117`
+- cAdvisor on port `8080`
+- Existing Apache HTTP Server remains unchanged except for enabling a local `server-status` endpoint
+
+> This repository's Terraform code creates the **monitoring server only**. The target web servers must already exist and must be tagged correctly for the AWS dynamic inventory.
+
+## Highlights
+
+- Terraform-managed AWS VPC, subnets, routing, security group, key pair, and monitoring EC2 instance
+- AWS EC2 dynamic inventory using the `amazon.aws.aws_ec2` plugin
+- Group-specific SSH keys for monitoring and target servers
+- Reusable Ansible roles with Docker Compose templates and health checks
+- Prometheus configuration generated dynamically from inventory
+- Prometheus alert rules validated with `promtool`
+- Alertmanager configuration validated with `amtool`
+- Grafana administrator credentials supplied through protected GitLab CI/CD variables
+- Grafana Prometheus data source and dashboards provisioned automatically
+- cAdvisor monitoring for Docker containers on all Docker hosts
+- GitLab secret detection, Terraform validation, Ansible connectivity tests, and deployment stages
+
+## Architecture at a glance
+
+```text
+GitLab CI/CD
+     |
+     +-- Terraform --> AWS monitoring VPC + monitoring EC2
+     |
+     +-- AWS dynamic inventory
+     |
+     +-- Ansible
+          |
+          +-- Monitoring EC2
+          |    +-- Docker
+          |    +-- Prometheus
+          |    +-- Alertmanager
+          |    +-- Grafana
+          |    +-- cAdvisor
+          |
+          +-- Existing target EC2 instances
+               +-- Apache
+               +-- Docker
+               +-- Node Exporter
+               +-- Apache Exporter
+               +-- cAdvisor
 ```
-cd existing_repo
-git remote add origin https://gitlab.com/connect2sazad/prometheus-grafana-infra-setup.git
-git branch -M main
-git push -uf origin main
+
+Prometheus scrapes the target servers through their public IP addresses because the monitoring and target servers may be located in different VPCs.
+
+Read the detailed design in [ARCHITECTURE.md](ARCHITECTURE.md).
+
+## Quick start
+
+1. Read [PREREQUISITES.md](PREREQUISITES.md).
+2. Configure the AWS account, target EC2 tags, SSH key pairs, and GitLab runner.
+3. Add all required GitLab CI/CD variables.
+4. Review and secure `terraform/terraform.tfvars`.
+5. Set `SKIP_JOB=false` in GitLab CI/CD variables.
+6. Push to the `master` branch.
+7. Follow the pipeline and verify the deployed services.
+
+The full onboarding procedure is available in [STEPS.md](STEPS.md).
+
+## Documentation
+
+| Document | Purpose |
+|---|---|
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Infrastructure, networking, monitoring, and data-flow design |
+| [PIPELINE.md](PIPELINE.md) | GitLab CI/CD stages, dependencies, variables, and execution flow |
+| [PREREQUISITES.md](PREREQUISITES.md) | Accounts, tools, IAM, runner, EC2, tags, keys, and networking requirements |
+| [STEPS.md](STEPS.md) | Complete setup guide for a new contributor or user |
+| [SECURITY.md](SECURITY.md) | Secrets, ports, IAM, SSH, Grafana credentials, and production hardening |
+| [TROUBLESHOOTING.md](TROUBLESHOOTING.md) | Common failures and diagnostic commands |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Contribution workflow and coding conventions |
+| [ROADMAP.md](ROADMAP.md) | Optional future improvements |
+| [CHANGELOG.md](CHANGELOG.md) | Project change history |
+| [docs/IMAGES.md](docs/IMAGES.md) | Screenshot and diagram checklist |
+
+## Repository layout
+
+```text
+.
+├── .gitlab-ci.yml
+├── terraform/
+│   ├── provider.tf
+│   ├── terraform.tf
+│   ├── variables.tf
+│   ├── terraform.tfvars
+│   ├── vpc.tf
+│   ├── subnets.tf
+│   ├── route_tables.tf
+│   ├── internet_gateway.tf
+│   ├── security_group.tf
+│   ├── key_pair.tf
+│   ├── ami.tf
+│   ├── ec2.tf
+│   └── outputs.tf
+├── ansible/
+│   ├── ansible.cfg
+│   ├── requirements.yml
+│   ├── inventory/
+│   │   ├── aws_ec2.yml
+│   │   └── group_vars/
+│   ├── playbooks/
+│   └── roles/
+├── docs/
+│   └── images/
+└── *.md
 ```
 
-## Integrate with your tools
+## Service URLs
 
-* [Set up project integrations](https://gitlab.com/connect2sazad/prometheus-grafana-infra-setup/-/settings/integrations)
+After a successful deployment, use the monitoring server public IP from the Terraform output:
 
-## Collaborate with your team
+```text
+Grafana:      http://MONITORING_PUBLIC_IP:3000
+Prometheus:   http://MONITORING_PUBLIC_IP:9090
+Alertmanager: http://MONITORING_PUBLIC_IP:9093
+cAdvisor:     http://MONITORING_PUBLIC_IP:8080
+```
 
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+Restrict public access before using this project beyond a temporary lab environment.
 
-## Test and Deploy
+## Verification checklist
 
-Use the built-in continuous integration in GitLab.
+- GitLab pipeline finishes successfully
+- Dynamic inventory shows one `role_monitoring` host and the expected `role_web` hosts
+- Prometheus `/targets` shows all configured targets as `UP`
+- Prometheus `/alerts` loads all rules
+- Alertmanager receives a deliberately triggered test alert
+- Grafana data source health reports successful Prometheus connectivity
+- Grafana dashboards display host, Apache, Prometheus, and container data
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
+## Important security notice
 
-***
-
-# Editing this README
-
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
-
-## Suggestions for a good README
-
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
-
-## Name
-Choose a self-explaining name for your project.
-
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
-
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
-
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
-
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
-
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+The example Terraform configuration currently permits broad public ingress for several service ports and can permit SSH from `0.0.0.0/0`. This is useful only for temporary lab testing. Read [SECURITY.md](SECURITY.md) and restrict every rule before production use.
 
 ## License
-For open source projects, say how it is licensed.
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+See [LICENSE](LICENSE).
