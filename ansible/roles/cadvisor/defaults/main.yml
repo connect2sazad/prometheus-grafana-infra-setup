@@ -1,0 +1,6 @@
+---
+cadvisor_project_dir: /opt/cadvisor
+cadvisor_image: gcr.io/cadvisor/cadvisor:latest
+cadvisor_container_name: cadvisor
+cadvisor_port: 8080
+cadvisor_join_monitoring_network: false

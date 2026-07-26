@@ -1,0 +1,34 @@
+services:
+  cadvisor:
+    image: "{{ cadvisor_image }}"
+    container_name: "{{ cadvisor_container_name }}"
+    restart: unless-stopped
+    privileged: true
+
+    ports:
+      - "{{ cadvisor_port }}:8080"
+
+    devices:
+      - /dev/kmsg:/dev/kmsg
+
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker:/var/lib/docker:ro
+      - /dev/disk:/dev/disk:ro
+
+    command:
+      - "--docker_only=true"
+      - "--housekeeping_interval=15s"
+
+{% if cadvisor_join_monitoring_network %}
+    networks:
+      - monitoring
+{% endif %}
+
+{% if cadvisor_join_monitoring_network %}
+networks:
+  monitoring:
+    external: true
+{% endif %}

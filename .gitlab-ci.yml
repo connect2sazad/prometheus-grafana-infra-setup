@@ -65,7 +65,7 @@ stages:
           ConnectTimeout 20
       EOF
     - chmod 600 /root/.ssh/config
-.skip_job:
+.skip_job: # extend this hidden job to skip that job
   rules:
     - if: '$SKIP_JOB == "true"'
       when: never
@@ -77,7 +77,7 @@ variables:
   SECRET_DETECTION_ENABLED: 'true'
   TF_ROOT: terraform
   ANSIBLE_ROOT: ansible
-  SKIP_JOB: 'true' # set to true to skip job
+  SKIP_JOB: 'false' # set to true to skip job
 
 
 # detect if any secret is passed
@@ -224,7 +224,11 @@ set_monitoring_server:
       optional: true
   script:
     - cd "$CI_PROJECT_DIR/ansible"
-    - ansible-playbook playbooks/set_monitoring_server.yml
+    - >
+      ansible-playbook playbooks/set_monitoring_server.yml
+      --extra-vars
+      "grafana_admin_user=$GRAFANA_ADMIN_USER 
+      grafana_admin_password=$GRAFANA_ADMIN_PASSWORD"
 
 tf_destroy:
   stage: tf_destroy

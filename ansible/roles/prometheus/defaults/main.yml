@@ -9,5 +9,6 @@ prometheus_port: 9090
 
 node_exporter_port: 9100
 apache_exporter_port: 9117
+cadvisor_port: 8080
 
 prometheus_rules_dir: /opt/prometheus/rules

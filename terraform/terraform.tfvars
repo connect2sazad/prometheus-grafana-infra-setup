@@ -28,6 +28,7 @@ ingress_ports = {
   prometheus   = 9090
   alertmanager = 9093
   grafana      = 3000
+  cadvisor     = 8080
 }
 allowed_ssh_cidr_block_sg = "0.0.0.0/0" # change this in case of real production
 monitoring_enabled        = "enabled"

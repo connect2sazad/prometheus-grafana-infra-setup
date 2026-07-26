@@ -1,4 +1,13 @@
 ---
+- name: Validate Grafana credentials
+  ansible.builtin.assert:
+    that:
+      - grafana_admin_user | length > 0
+      - grafana_admin_password | length >= 12
+      - grafana_admin_password != "admin"
+    fail_msg: "Grafana credentials must be supplied using GitLab CI/CD variables."
+  no_log: true
+  
 - name: Create shared monitoring Docker network
   community.docker.docker_network:
     name: monitoring
@@ -26,8 +35,9 @@
     dest: "{{ grafana_config_dir }}/grafana.ini"
     owner: "472"
     group: "472"
-    mode: "0644"
+    mode: "0600"
   register: grafana_config
+  no_log: true
 
 - name: Provision Prometheus data source
   ansible.builtin.template:
@@ -62,8 +72,9 @@
     dest: "{{ grafana_project_dir }}/docker-compose.yml"
     owner: root
     group: root
-    mode: "0644"
+    mode: "0600"
   register: grafana_compose
+  no_log: true
 
 - name: Start Grafana container
   community.docker.docker_compose_v2:

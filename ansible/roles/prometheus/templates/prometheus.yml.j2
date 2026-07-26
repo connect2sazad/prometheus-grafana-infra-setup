@@ -30,3 +30,15 @@ scrape_configs:
 {% for host in groups['role_web'] %}
           - "{{ hostvars[host].ansible_host }}:{{ apache_exporter_port }}"
 {% endfor %}
+
+  - job_name: cadvisor_web
+    static_configs:
+      - targets:
+{% for host in groups['role_web'] %}
+          - "{{ hostvars[host].ansible_host }}:{{ cadvisor_port }}"
+{% endfor %}
+
+  - job_name: cadvisor_monitoring
+    static_configs:
+      - targets:
+          - "cadvisor:8080"
