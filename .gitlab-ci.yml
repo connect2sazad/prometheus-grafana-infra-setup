@@ -77,7 +77,7 @@ variables:
   SECRET_DETECTION_ENABLED: 'true'
   TF_ROOT: terraform
   ANSIBLE_ROOT: ansible
-  SKIP_JOB: 'false' # set to true to skip job
+  SKIP_JOB: 'true' # set to true to skip job
 
 
 # detect if any secret is passed
