@@ -1,5 +1,7 @@
 # AWS Prometheus, Alertmanager and Grafana Automation
 
+Project URL: https://roadmap.sh/projects/monitoring
+
 > **Viewing this project on GitHub?** The primary repository and live CI/CD pipeline are maintained on GitLab: **[Open the GitLab project](https://gitlab.com/connect2sazad/prometheus-grafana-infra-setup)**.
 
 A portfolio-grade monitoring platform built with **Terraform, Ansible, Docker, Prometheus, Alertmanager, Grafana, Node Exporter, Apache Exporter, cAdvisor, AWS, and GitLab CI/CD**.
